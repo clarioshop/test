@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Login - VettedPulse</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #000;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: #1a1a1a;
+            padding: 2rem;
+            border-radius: 8px;
+            width: 300px;
+            border: 1px solid #FFD700;
+        }
+        h1 {
+            color: #FFD700;
+            text-align: center;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            margin: 8px 0;
+            background: #333;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 4px;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #FFD700;
+            color: black;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 4px;
+            display: none;
+        }
+        .success { background: #00aa00; color: white; }
+        .error { background: #aa0000; color: white; }
+        .info { background: #333; color: #FFD700; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>VettedPulse</h1>
+        <p style="text-align: center; color: #888;">Test Login</p>
+        
+        <div id="result"></div>
+        
+        <form id="loginForm">
+            <input type="email" id="email" placeholder="Email" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <button type="submit">Login</button>
+        </form>
+        
+        <div style="margin-top: 20px; font-size: 12px; color: #666; text-align: center;" id="status">
+            Ready
+        </div>
+    </div>
+
+    <script>
+    // YOUR BACKEND URL - REPLACE WITH YOUR ACTUAL URL
+    const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbx2E9yvMDYyelEpcc_di2Z2ORjcJdDwQlrlcEVX95aXNxNhsIgcUqm3kdb3aPwuRdWC/exec';
+    
+    // Simple hash function
+    function hashPassword(password) {
+        return btoa(password);
+    }
+
+    // Show result
+    function showResult(message, type) {
+        const result = document.getElementById('result');
+        result.style.display = 'block';
+        result.className = type;
+        result.textContent = message;
+    }
+
+    // Test backend connection on load
+    async function testConnection() {
+        document.getElementById('status').textContent = 'Testing connection...';
+        try {
+            const response = await fetch(BACKEND_URL + '?action=getSystemStatus&_=' + Date.now());
+            const data = await response.json();
+            document.getElementById('status').textContent = '✅ Connected to backend';
+            showResult('Backend connection successful!', 'success');
+            setTimeout(() => {
+                document.getElementById('result').style.display = 'none';
+            }, 2000);
+        } catch (error) {
+            document.getElementById('status').textContent = '❌ Cannot connect to backend';
+            showResult('Cannot connect to backend: ' + error.message, 'error');
+        }
+    }
+
+    // Handle login
+    document.getElementById('loginForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        
+        showResult('Logging in...', 'info');
+        
+        try {
+            // Build URL
+            const url = new URL(BACKEND_URL);
+            url.searchParams.append('action', 'login');
+            url.searchParams.append('email', email);
+            url.searchParams.append('password', hashPassword(password));
+            url.searchParams.append('ip', '127.0.0.1');
+            url.searchParams.append('ua', navigator.userAgent);
+            url.searchParams.append('_', Date.now());
+            
+            console.log('Fetching:', url.toString());
+            
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            console.log('Response:', data);
+            
+            if (data.success) {
+                showResult('✅ Login successful! Token: ' + data.token.substring(0, 10) + '...', 'success');
+                document.getElementById('status').textContent = 'Logged in as: ' + data.affiliateID;
+            } else {
+                showResult('❌ Login failed: ' + data.message, 'error');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showResult('❌ Network error: ' + error.message, 'error');
+        }
+    });
+
+    // Test connection when page loads
+    testConnection();
+    </script>
+</body>
+</html>
